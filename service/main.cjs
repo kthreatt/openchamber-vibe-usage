@@ -50,14 +50,20 @@ function readAccount(timeoutMs = 20_000) {
   });
 }
 
-const failure = (configured, error) => ({ ok: false, configured, error, usage: null });
+// Always configured: otherwise OpenChamber hides our message behind "add credentials in Providers".
+const failure = (error) => ({ ok: false, configured: true, error, usage: null });
 const SIGNED_OUT = 'Vibe is not signed in. Run: vibe --setup';
+const STATUS_ERRORS = {
+  missing_key: SIGNED_OUT,
+  unauthorized: 'Mistral rejected the Vibe key. Run: vibe --setup',
+  unavailable: 'Vibe could not read the account from Mistral. Try again later.',
+};
 
 function toUsage(account) {
-  if (account?.status !== 'ready') return failure(false, SIGNED_OUT);
-  if (account.plan?.kind !== 'chat') return failure(true, 'This Vibe plan has no allowance to show.');
+  if (account?.status !== 'ready') return failure(STATUS_ERRORS[account?.status] ?? SIGNED_OUT);
+  if (account.plan?.kind !== 'chat') return failure('This Vibe plan has no allowance to show.');
   const used = account.budget?.usagePercentage;
-  if (typeof used !== 'number') return failure(true, 'Vibe reports no usage for this account.');
+  if (typeof used !== 'number') return failure('Vibe reports no usage for this account.');
   const reset = Date.parse(account.budget.resetAt ?? '');
   return {
     ok: true,
@@ -75,8 +81,8 @@ async function readUsage() {
   try {
     return toUsage(await readAccount());
   } catch (error) {
-    if (/sign in/i.test(error.message)) return failure(false, SIGNED_OUT);
-    return failure(true, `Vibe did not answer: ${error.message}`.slice(0, 300));
+    if (/sign in/i.test(error.message)) return failure(SIGNED_OUT);
+    return failure(`Vibe did not answer: ${error.message}`.slice(0, 300));
   }
 }
 

@@ -10,7 +10,8 @@ test('maps the allowance', () => {
 });
 
 test('states why there is no figure', () => {
-  assert.equal(toUsage({ status: 'signedOut' }).configured, false);
+  assert.match(toUsage({ status: 'missing_key' }).error, /vibe --setup/);
+  assert.match(toUsage({ status: 'unauthorized' }).error, /rejected/);
   assert.match(toUsage({ status: 'ready', plan: { kind: 'api' } }).error, /no allowance/);
   assert.match(toUsage({ status: 'ready', plan: { kind: 'chat' }, budget: null }).error, /no usage/);
 });
