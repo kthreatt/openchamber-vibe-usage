@@ -7,10 +7,19 @@ const path = require('node:path');
 
 const localBin = path.join(os.homedir(), '.local', 'bin', process.platform === 'win32' ? 'vibe-acp.exe' : 'vibe-acp');
 
+// OpenChamber starts services without DBUS_SESSION_BUS_ADDRESS. On Linux, Vibe needs it to reach the
+// keyring where `vibe --setup` saves the key.
+function vibeEnv(env = process.env, platform = process.platform, uid = process.getuid?.()) {
+  if (platform !== 'linux' || env.DBUS_SESSION_BUS_ADDRESS) return env;
+  const bus = `${env.XDG_RUNTIME_DIR || `/run/user/${uid}`}/bus`;
+  return { ...env, DBUS_SESSION_BUS_ADDRESS: `unix:path=${bus}` };
+}
+
 function readAccount(timeoutMs = 20_000) {
   return new Promise((resolve, reject) => {
     const child = spawn(fs.existsSync(localBin) ? localBin : 'vibe-acp', [], {
       cwd: os.tmpdir(),
+      env: vibeEnv(),
       stdio: ['pipe', 'pipe', 'ignore'],
       windowsHide: true,
     });
@@ -91,7 +100,7 @@ async function readUsage() {
   }
 }
 
-module.exports = { toUsage, readAccount };
+module.exports = { toUsage, readAccount, vibeEnv };
 
 if (require.main === module) {
   const port = Number(process.env.OPENCHAMBER_SERVICE_PORT);
