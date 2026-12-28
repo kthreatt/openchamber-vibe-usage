@@ -1,0 +1,18 @@
+{
+  "name": "@local/vibe-usage",
+  "version": "1.0.0",
+  "description": "Mistral Vibe allowance on OpenChamber's Usage page",
+  "private": true,
+  "scripts": { "test": "node --test test/main.test.cjs" },
+  "openchamber": {
+    "apiVersion": 1,
+    "engines": { "openchamber": ">=2.9.0" },
+    "id": "vibe-usage",
+    "name": "Vibe Usage",
+    "icon": "time",
+    "contributes": {
+      "service": { "entry": "service/main.cjs", "runtime": "host", "provides": ["quota"] },
+      "quota": { "providers": [] }
+    }
+  }
+}
