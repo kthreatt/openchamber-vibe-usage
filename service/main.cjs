@@ -1,5 +1,4 @@
-// OpenChamber usage provider for Mistral Vibe. Asks the official vibe-acp for the allowance;
-// no prompt is sent, so a read costs nothing.
+// Reads your Vibe allowance from vibe-acp. It sends no prompt, so a read is free.
 const http = require('node:http');
 const { spawn } = require('node:child_process');
 const fs = require('node:fs');
@@ -56,14 +55,14 @@ const SIGNED_OUT = 'Vibe is not signed in. Run: vibe --setup';
 
 function toUsage(account) {
   if (account?.status !== 'ready') return failure(false, SIGNED_OUT);
-  if (account.plan?.kind !== 'chat') return failure(true, 'This Vibe key is on an API plan, which has no allowance to show.');
+  if (account.plan?.kind !== 'chat') return failure(true, 'This Vibe plan has no allowance to show.');
   const used = account.budget?.usagePercentage;
   if (typeof used !== 'number') return failure(true, 'Vibe reports no usage for this account.');
   const reset = Date.parse(account.budget.resetAt ?? '');
   return {
     ok: true,
     configured: true,
-    planLabel: account.budget.paygEnabled ? 'Pay-as-you-go on' : 'Pay-as-you-go off',
+    planLabel: { true: 'Pay-as-you-go on', false: 'Pay-as-you-go off' }[account.budget.paygEnabled],
     usage: {
       windows: {
         monthly: { usedPercent: Math.min(100, Math.max(0, used)), windowSeconds: null, resetAt: Number.isNaN(reset) ? null : reset },

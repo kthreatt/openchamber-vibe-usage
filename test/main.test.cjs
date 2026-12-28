@@ -4,12 +4,13 @@ const { toUsage } = require('../service/main.cjs');
 
 test('maps the allowance', () => {
   const data = toUsage({ status: 'ready', plan: { kind: 'chat' }, budget: { usagePercentage: 112.5, resetAt: '2027-01-01T00:00:00Z', paygEnabled: true } });
+  assert.equal(data.planLabel, 'Pay-as-you-go on');
   assert.equal(data.usage.windows.monthly.usedPercent, 100);
   assert.equal(data.usage.windows.monthly.resetAt, Date.UTC(2027, 0, 1));
 });
 
 test('states why there is no figure', () => {
   assert.equal(toUsage({ status: 'signedOut' }).configured, false);
-  assert.match(toUsage({ status: 'ready', plan: { kind: 'api' } }).error, /API plan/);
+  assert.match(toUsage({ status: 'ready', plan: { kind: 'api' } }).error, /no allowance/);
   assert.match(toUsage({ status: 'ready', plan: { kind: 'chat' }, budget: null }).error, /no usage/);
 });
