@@ -3,7 +3,8 @@ const assert = require('node:assert');
 const { toUsage } = require('../service/main.cjs');
 
 test('maps the allowance', () => {
-  const data = toUsage({ status: 'ready', plan: { kind: 'chat' }, budget: { usagePercentage: 112.5, resetAt: '2027-01-01T00:00:00Z', paygEnabled: true } });
+  const data = toUsage({ status: 'ready', plan: { kind: 'chat' }, budget: { usagePercentage: 112.5, resetAt: '2027-01-01T00:00:00Z', paygEnabled: true, windows: [{ name: 'week', usagePercentage: 40, resetsAt: null }] } });
+  assert.equal(data.usage.windows.weekly.usedPercent, 40);
   assert.equal(data.planLabel, 'Pay-as-you-go on');
   assert.equal(data.usage.windows.monthly.usedPercent, 100);
   assert.equal(data.usage.windows.monthly.resetAt, Date.UTC(2027, 0, 1));

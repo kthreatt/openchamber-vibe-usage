@@ -64,14 +64,19 @@ function toUsage(account) {
   if (account.plan?.kind !== 'chat') return failure('This Vibe plan has no allowance to show.');
   const used = account.budget?.usagePercentage;
   if (typeof used !== 'number') return failure('Vibe reports no usage for this account.');
-  const reset = Date.parse(account.budget.resetAt ?? '');
+  const toWindow = (percent, resetsAt, windowSeconds) => {
+    const reset = Date.parse(resetsAt ?? '');
+    return { usedPercent: Math.min(100, Math.max(0, percent)), windowSeconds, resetAt: Number.isNaN(reset) ? null : reset };
+  };
+  const week = account.budget.windows?.find((window) => window.name === 'week');
   return {
     ok: true,
     configured: true,
     planLabel: { true: 'Pay-as-you-go on', false: 'Pay-as-you-go off' }[account.budget.paygEnabled],
     usage: {
       windows: {
-        monthly: { usedPercent: Math.min(100, Math.max(0, used)), windowSeconds: null, resetAt: Number.isNaN(reset) ? null : reset },
+        ...(week && { weekly: toWindow(week.usagePercentage, week.resetsAt, 7 * 24 * 3600) }),
+        monthly: toWindow(used, account.budget.resetAt, null),
       },
     },
   };
@@ -86,7 +91,7 @@ async function readUsage() {
   }
 }
 
-module.exports = { toUsage };
+module.exports = { toUsage, readAccount };
 
 if (require.main === module) {
   const port = Number(process.env.OPENCHAMBER_SERVICE_PORT);
